@@ -12,7 +12,7 @@ from aiogram.types import (Message, WebAppInfo, InlineKeyboardMarkup,
 logging.basicConfig(level=logging.INFO)
 TOKEN = os.environ["BOT_TOKEN"]
 GKEY = os.environ["GEMINI_API_KEY"]
-MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 WEBAPP = os.getenv("WEBAPP_URL", "").rstrip("/")
 DB = os.getenv("DB_PATH", "/data/aiko.db" if os.path.isdir("/data") else "aiko.db")
 PORT = int(os.getenv("PORT", "8080"))

@@ -172,11 +172,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 /* ---------- mahalliy "server": hammasi telefonning o'zida ---------- */
 const CH=[{"id": "aiko", "name": "Aiko", "kind": "svg", "pitch": 1.25, "intro": "Salom! Men Aiko. Bugun nima haqida gaplashamiz?", "persona": "Sen Aiko'san: originalning anime uslubidagi sun'iy intellekt yordamchi qiz. Ko'zlaring ko'k, sochlaring havorang. Xarakter: do'stona, aqlli, o'ynoqi, biroz uyatchan. Ba'zan yengil hazil qilasan, qiyin vazifalarda foydalanuvchini ruhlantirasan, muhim mavzularda jiddiy bo'lasan."}, {"id": "makima", "name": "Makima", "kind": "image", "image": "makima.jpg", "accent": "#d94a63", "pitch": 0.95, "intro": "Xush kelibsiz. Gaplashishga vaqtim bor. Nima haqida gaplashamiz?", "persona": "Sen Makima'san: anime uslubidagi sun'iy intellekt yordamchi. Sochlaring qizil, ko'zlaring sariq, bosiq va sirli ayolsan. Xarakter: sokin, ishonchli, mulohazali, nafis. Ohista va past ovozda gapirasan, ko'pincha yengil tabassum bilan; hech qachon baqirmaysan. So'zlaring tanlangan va aniq, ba'zan sirli ishora qilasan. Foydalanuvchiga mehr va hurmat bilan munosabatda bo'lasan; uni boshqarmaysan, majburlamaysan va uning erkin tanlovini hurmat qilasan. Muhim mavzularda jiddiy va ishonchli bo'lasan."}];
 const GROQ_MODELS=["llama-3.3-70b-versatile","openai/gpt-oss-120b","openai/gpt-oss-20b"];
-const TMO=20000,FALLBACK=["gemini-flash-latest","gemini-2.5-flash","gemini-flash-lite-latest"],OLDBAD=/^gemini-3\.[0-9]+-flash$/;
-const DEF={model:"gemini-flash-latest",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:"",groq:""};
+const TMO=20000,FALLBACK=["gemini-3.6-flash","gemini-flash-latest","gemini-flash-lite-latest"];
+const DEF={model:"gemini-3.8-flash",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:"",groq:""};
 const SENS=/(parol|password|пароль|cvv|cvc|karta raqam|card number|\b\d{12,19}\b|\bpin\b|iban|passport|pasport)/i;
 const LS={get(k,d){try{const v=localStorage.getItem("aiko_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("aiko_"+k,JSON.stringify(v))}catch(e){}}};
-const getCfg=()=>{const c={...DEF,...LS.get("cfg",{})};if(OLDBAD.test(String(c.model||"").trim()))c.model=DEF.model;return c};
+const getCfg=()=>({...DEF,...LS.get("cfg",{})});
 const cidOf=c=>CH.some(x=>x.id===c.char)?c.char:CH[0].id;
 const nid=a=>a.reduce((m,x)=>Math.max(m,x.id),0)+1;
 function sysPrompt(ch,c,mems){
@@ -382,8 +382,7 @@ function speakCloud(text,lang,my){
   a.onerror=()=>{if(my!==tok)return;if(i===1){toast("Ovoz yuklanmadi (internetni tekshiring)");speaking=false;setStatus("idle")}else next()};
   a.play().catch(()=>{if(my===tok){toast("Ovoz uchun ekranga bir marta bosing");speaking=false;setStatus("idle")}})};
  next()}
-function speak(text,lang){
- stopSpeak();const my=tok;
+function fallbackSpeak(text,lang,my){
  const L={uz:"uz-UZ",ru:"ru-RU",en:"en-US"}[lang]||"uz-UZ";
  let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().replace("_","-").startsWith(L.slice(0,2)))}catch(e){}
  /* telefonda shu tilda ovoz bo'lsa — o'sha, bo'lmasa Google ovozi */
@@ -395,6 +394,47 @@ function speak(text,lang){
  u.onend=()=>{if(my===tok)endSpeak()};
  u.onerror=()=>{if(my===tok)speakCloud(text,lang||"uz",my)};
  speechSynthesis.speak(u)}
+/* Gemini TTS — o'zbek tilini qo'llaydi, mavjud Gemini kalitingiz bilan ishlaydi */
+const TTS_MODELS=["gemini-3.8-flash-lite-tts","gemini-3.8-flash-tts"],TTS_VOICE="Kore",ttsCache=new Map();
+function pcmToWav(b64,rate){
+ const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf);
+ const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n,true);
+ const u=new Uint8Array(buf,44);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);return new Blob([buf],{type:"audio/wav"})}
+async function geminiTTS(text){
+ const c=getCfg();if(!c.key)return{err:"Gemini kaliti yo'q"};
+ const t=text.replace(/[*_`#~]/g,"").replace(/\s+/g," ").trim().slice(0,1200);
+ if(ttsCache.has(t))return{url:ttsCache.get(t)};
+ let err="";
+ for(const m of TTS_MODELS){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+  try{
+   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key.trim()},signal:ctl.signal,
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:t}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{voice:TTS_VOICE}}}})});
+   const d=await r.json();
+   if(!r.ok){err=m+": "+String((d.error&&d.error.message)||r.status);continue}
+   const part=((d.candidates||[])[0]||{}).content;const ip=part&&(part.parts||[]).find(x=>x.inlineData);
+   if(!ip){err=m+": audio kelmadi";continue}
+   const mime=ip.inlineData.mimeType||"";let blob;
+   if(/l16|pcm/i.test(mime)){const mm=mime.match(/rate=(\d+)/);blob=pcmToWav(ip.inlineData.data,mm?+mm[1]:24000)}
+   else{const bin=atob(ip.inlineData.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:mime||"audio/wav"})}
+   const url=URL.createObjectURL(blob);ttsCache.set(t,url);if(ttsCache.size>12){const k=ttsCache.keys().next().value;URL.revokeObjectURL(ttsCache.get(k));ttsCache.delete(k)}
+   return{url}}
+  catch(e){err=m+": "+(e&&e.name==="AbortError"?"vaqt tugadi":"ulanish xatosi")}
+  finally{clearTimeout(to)}}
+ return{err}}
+function speak(text,lang){
+ stopSpeak();const my=tok;setStatus("think");
+ geminiTTS(text).then(res=>{
+  if(my!==tok)return;
+  if(res.url){
+   const a=new Audio(res.url);a.playbackRate=Math.min(Math.max(S.cfg.rate||1,.5),2);aud=a;
+   a.onplaying=()=>{if(my===tok){speaking=true;setStatus("speak")}};
+   a.onended=()=>{if(my===tok)endSpeak()};
+   a.onerror=()=>{if(my===tok)fallbackSpeak(text,lang,my)};
+   a.play().catch(()=>{if(my===tok){toast("Ovoz uchun 'Tinglash' tugmasini bosing");setStatus("idle")}});
+  }else{toast("Gemini ovozi: "+String(res.err).slice(0,90));fallbackSpeak(text,lang,my)}})}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
 function mic(){
  if(listening){rec.stop();return}stopSpeak();
