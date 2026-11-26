@@ -148,7 +148,7 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
   <div class="set"><span>Gemini kaliti</span><input type="password" id="cKey" placeholder="AIza..." autocomplete="off"></div>
   <p class="note">Kalit faqat shu telefonda saqlanadi. aistudio.google.com dan olinadi.</p>
   <div class="set"><span>Model</span><input type="text" id="cModel" autocomplete="off" autocapitalize="off"></div>
-  <p class="note">Asosiy model. Band bo'lsa yoki 7 soniyada javob bermasa, ilova o'zi zaxira modellarga o'tadi.</p>
+  <p class="note">Asosiy model. Band bo'lsa yoki 20 soniyada javob bermasa, ilova o'zi zaxira modellarga o'tadi.</p>
   <div class="set"><span>Zaxira: Groq kaliti</span><input type="password" id="cGroq" placeholder="gsk_..." autocomplete="off"></div>
   <p class="note">Ixtiyoriy. Gemini band bo'lsa, shu ishlaydi. console.groq.com dan bepul olinadi. O'zbek tilida Gemini kuchliroq.</p>
   <div class="set"><span>Soch rangi (Aiko)</span><select id="cHair"><option value="blue">Havorang</option><option value="pink">Pushti</option><option value="violet">Binafsha</option></select></div>
@@ -171,12 +171,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ---------- mahalliy "server": hammasi telefonning o'zida ---------- */
 const CH=[{"id": "aiko", "name": "Aiko", "kind": "svg", "pitch": 1.25, "intro": "Salom! Men Aiko. Bugun nima haqida gaplashamiz?", "persona": "Sen Aiko'san: originalning anime uslubidagi sun'iy intellekt yordamchi qiz. Ko'zlaring ko'k, sochlaring havorang. Xarakter: do'stona, aqlli, o'ynoqi, biroz uyatchan. Ba'zan yengil hazil qilasan, qiyin vazifalarda foydalanuvchini ruhlantirasan, muhim mavzularda jiddiy bo'lasan."}, {"id": "makima", "name": "Makima", "kind": "image", "image": "makima.jpg", "accent": "#d94a63", "pitch": 0.95, "intro": "Xush kelibsiz. Gaplashishga vaqtim bor. Nima haqida gaplashamiz?", "persona": "Sen Makima'san: anime uslubidagi sun'iy intellekt yordamchi. Sochlaring qizil, ko'zlaring sariq, bosiq va sirli ayolsan. Xarakter: sokin, ishonchli, mulohazali, nafis. Ohista va past ovozda gapirasan, ko'pincha yengil tabassum bilan; hech qachon baqirmaysan. So'zlaring tanlangan va aniq, ba'zan sirli ishora qilasan. Foydalanuvchiga mehr va hurmat bilan munosabatda bo'lasan; uni boshqarmaysan, majburlamaysan va uning erkin tanlovini hurmat qilasan. Muhim mavzularda jiddiy va ishonchli bo'lasan."}];
-const GROQ_MODELS=["openai/gpt-oss-120b","llama-3.3-70b-versatile","qwen/qwen3.6-27b"];
-const TMO=7000,FALLBACK=["gemini-3.6-flash","gemini-flash-latest","gemini-flash-lite-latest"];
-const DEF={model:"gemini-3.8-flash",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:"",groq:""};
+const GROQ_MODELS=["llama-3.3-70b-versatile","openai/gpt-oss-120b","openai/gpt-oss-20b"];
+const TMO=20000,FALLBACK=["gemini-flash-latest","gemini-2.5-flash","gemini-flash-lite-latest"],OLDBAD=/^gemini-3\.[0-9]+-flash$/;
+const DEF={model:"gemini-flash-latest",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:"",groq:""};
 const SENS=/(parol|password|пароль|cvv|cvc|karta raqam|card number|\b\d{12,19}\b|\bpin\b|iban|passport|pasport)/i;
 const LS={get(k,d){try{const v=localStorage.getItem("aiko_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("aiko_"+k,JSON.stringify(v))}catch(e){}}};
-const getCfg=()=>({...DEF,...LS.get("cfg",{})});
+const getCfg=()=>{const c={...DEF,...LS.get("cfg",{})};if(OLDBAD.test(String(c.model||"").trim()))c.model=DEF.model;return c};
 const cidOf=c=>CH.some(x=>x.id===c.char)?c.char:CH[0].id;
 const nid=a=>a.reduce((m,x)=>Math.max(m,x.id),0)+1;
 function sysPrompt(ch,c,mems){
@@ -201,7 +201,7 @@ async function localChat(regen,text){
  let order=[primary,...FALLBACK];
  if(okm&&Date.now()-okm.t<600000)order=[okm.m,...order];
  order=order.filter((m,i)=>m&&order.indexOf(m)===i);
- let out=null,last="",first=true;
+ let out=null,last="",first=true;const errs=[];
  async function call(m,think){
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),TMO);
   try{
@@ -211,7 +211,7 @@ async function localChat(regen,text){
    const d=await r.json();
    if(!r.ok){const msg=String((d.error&&d.error.message)||r.status);return{err:msg,fatal:keyErr(r.status,msg),think:think&&/think/i.test(msg)}}
    return{out:JSON.parse(d.candidates[0].content.parts[0].text)}}
-  catch(e){return{err:e&&e.name==="AbortError"?"7 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
+  catch(e){return{err:e&&e.name==="AbortError"?"20 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
   finally{clearTimeout(to)}}
  const gem=c.groq?order.slice(0,2):order;
  loop:for(const m of gem){
@@ -219,7 +219,7 @@ async function localChat(regen,text){
    if(!first)$("#status").textContent="Boshqa model sinalyapti…";first=false;
    const r=await call(m,think);
    if(r.out){out=r.out;LS.set("okm",{m,t:Date.now()});break loop}
-   last=m+": "+r.err;
+   last=m+": "+r.err;errs.push("G "+m+": "+r.err);
    if(r.fatal)return fail("Gemini kaliti bilan muammo: "+String(r.err).slice(0,100));
    if(!r.think)break}}
  const parseJ=s=>{try{return JSON.parse(s)}catch(e){const a=s.indexOf("{"),b=s.lastIndexOf("}");return JSON.parse(s.slice(a,b+1))}};
@@ -232,7 +232,7 @@ async function localChat(regen,text){
    const d=await r.json();
    if(!r.ok){last="Groq: "+String((d.error&&d.error.message)||r.status);return[]}
    const bad=/whisper|tts|playai|orpheus|guard|safeguard|embed|moderation/i;
-   const pref=["llama-3.3-70b-versatile","openai/gpt-oss-120b","qwen/qwen3.8-27b","openai/gpt-oss-20b","qwen/qwen3.6-27b","llama-3.1-8b-instant"];
+   const pref=["llama-3.3-70b-versatile","openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3-32b","llama-3.1-8b-instant"];
    const all=(d.data||[]).map(x=>x.id).filter(id=>id&&!bad.test(id));
    const ids=[...pref.filter(x=>all.includes(x)),...all.filter(x=>!pref.includes(x))];
    if(ids.length)LS.set("gm",{ids,t:Date.now()});
@@ -248,14 +248,14 @@ async function localChat(regen,text){
    const d=await r.json();
    if(!r.ok)return{err:String((d.error&&d.error.message)||r.status)};
    return{out:parseJ(d.choices[0].message.content)}}
-  catch(e){return{err:e&&e.name==="AbortError"?"7 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
+  catch(e){return{err:e&&e.name==="AbortError"?"20 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
   finally{clearTimeout(to)}}
  if(!out&&c.groq){$("#status").textContent="Zaxira AI sinalyapti…";const gl=await groqModels();
  for(const m of (gl.length?gl:GROQ_MODELS).slice(0,3)){
   const r=await callGroq(m);
   if(r.out){out=r.out;break}
-  last="Groq "+m+": "+r.err}}
- if(!out)return fail("Hozir barcha modellar band yoki ulanib bo'lmadi. Birozdan keyin urinib ko'ring. ("+last.slice(0,110)+")");
+  last="Groq "+m+": "+r.err;errs.push("Groq "+m+": "+r.err)}}
+ if(!out)return fail("Hozir barcha modellar band yoki ulanib bo'lmadi. Birozdan keyin urinib ko'ring. ("+last.slice(0,110)+")"+(errs.length?"\n\n"+errs.map(e=>e.slice(0,140)).join("\n"):""));
  const EM=["happy","calm","curious","surprised","thoughtful","sad","playful"],AN=["none","head_tilt","nod","shake","bounce","laugh"];
  const resp=String(out.response||"").trim();if(!resp)return fail("Javob bo'sh keldi, qayta urinib ko'ring.");
  const emotion=EM.includes(out.emotion)?out.emotion:"calm",animation=AN.includes(out.animation)?out.animation:"none",ts=Math.floor(Date.now()/1000);
