@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Aiko</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--b1:#0b0f2b;--b2:#221a5c;--pink:#ff9ec7;--sky:#8fd3ff;--tx:#eaf2ff;--mut:#a9b6dd;--h1:#9ad8ff;--h2:#4d7dff;
+--glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.16)}
+[data-bg=sakura]{--b1:#2a0f2e;--b2:#6b2158}
+[data-bg=ocean]{--b1:#06202e;--b2:#0b5a75}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--b1);color:var(--tx);
+font-family:"Zen Maru Gothic",system-ui,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+background:radial-gradient(120% 80% at 50% 25%,var(--b2),var(--b1) 70%);
+padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+header{position:relative;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:8px;z-index:2}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.5px}
+#status{font-size:13px;color:var(--mut);margin-left:8px}
+.nav{display:flex;gap:6px}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--glass);border-radius:14px;
+padding:8px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+button:active{transform:scale(.96)}
+button.pri{background:linear-gradient(135deg,var(--pink),#b98cff);color:#1a1033;border:0;font-weight:700}
+button.on{background:var(--pink);color:#1a1033}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+main{position:relative;flex:1;min-height:0;z-index:1}
+#aiko{width:100%;height:100%;display:block}
+#pic{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+#pic[hidden]{display:none}
+#picImg{height:100%;max-width:100%;object-fit:cover;object-position:top;will-change:transform,filter;
+-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.char{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--glass)}
+.char.sel{border-color:var(--pink)}
+.char img,.char .dot{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:top;flex:none}
+#bubble{position:absolute;left:12px;right:12px;bottom:8px;padding:12px 14px;border-radius:20px;
+background:rgba(14,18,48,.72);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+max-height:34%;overflow:auto;font-size:15px;line-height:1.5}
+#bubble .row{display:flex;gap:8px;margin-top:8px}
+#bubble .row button{padding:5px 10px;font-size:13px}
+.dots span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--sky);animation:d 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes d{50%{transform:translateY(-5px);opacity:.4}}
+footer{position:relative;z-index:2;display:flex;gap:8px;padding:10px 12px}
+footer input{flex:1;min-width:0;font:inherit;color:var(--tx);background:var(--glass);border:1px solid var(--line);
+border-radius:18px;padding:12px 14px}
+.sheet{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:rgba(9,12,36,.96);
+transform:translateY(100%);transition:transform .25s ease;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.sheet.open{transform:none}
+.sheet>.top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet h2{margin:0;font-size:18px}
+.body{flex:1;overflow:auto;padding:12px 14px}
+.msg{margin:0 0 12px;padding:10px 12px;border-radius:16px;max-width:88%;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.msg.user{margin-left:auto;background:rgba(143,211,255,.18)}
+.msg.model{background:var(--glass);border:1px solid var(--line)}
+.msg small{display:block;color:var(--mut);margin-top:4px;font-size:12px}
+.msg small button{padding:2px 8px;margin-left:6px;font-size:12px}
+.mem{display:flex;gap:6px;margin-bottom:8px}
+.mem input,.add input{flex:1;min-width:0;font:inherit;color:var(--tx);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.add{display:flex;gap:6px;margin:10px 0}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set select,.set input[type=range]{max-width:48%;font:inherit;background:var(--b1);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:6px}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
+.set input[type=password]{max-width:55%;min-width:0;font:inherit;background:var(--b1);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px}
+.note{color:var(--mut);font-size:13px;line-height:1.5;margin:12px 0}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;background:#2b2f66;border:1px solid var(--line);
+padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}.dots span{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="bg"></canvas>
+<header>
+  <div style="display:flex;align-items:center;gap:8px"><button id="bChar" class="pri" style="font-size:17px;font-weight:700">Aiko ▾</button><span id="status">Tayyor</span></div>
+  <div class="nav"><button id="bChat">Suhbat</button><button id="bMem">Xotira</button><button id="bSet">Sozlama</button></div>
+</header>
+<main>
+<div id="pic" hidden><img id="picImg" alt=""></div>
+<svg id="aiko" viewBox="0 0 300 420" preserveAspectRatio="xMidYMax meet" aria-label="Aiko">
+<defs>
+ <linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--h1)"/><stop offset="1" style="stop-color:var(--h2)"/></linearGradient>
+ <radialGradient id="gi" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#d9f2ff"/><stop offset=".55" stop-color="#4aa8ff"/><stop offset="1" stop-color="#2646b8"/></radialGradient>
+ <radialGradient id="halo"><stop offset="0" stop-color="#ff9ec7" stop-opacity=".28"/><stop offset="1" stop-color="#ff9ec7" stop-opacity="0"/></radialGradient>
+ <clipPath id="cl"><ellipse cx="0" cy="0" rx="17" ry="20"/></clipPath>
+</defs>
+<circle cx="150" cy="190" r="150" fill="url(#halo)"/>
+<g id="all">
+ <g id="hb"><g id="hbs"><path fill="url(#gh)" d="M150 38C66 38 50 130 58 210C62 262 46 300 66 345C90 330 104 305 112 290L188 290C196 305 210 330 234 345C254 300 238 262 242 210C250 130 234 38 150 38Z"/></g></g>
+ <rect x="136" y="250" width="28" height="74" rx="10" fill="#f7cfbd"/>
+ <path d="M62 420C66 345 106 312 150 312C194 312 234 345 238 420Z" fill="#1c2a66"/>
+ <path d="M118 316L150 354L182 316C170 324 130 324 118 316Z" fill="#f4f7ff"/>
+ <path d="M150 352L126 340L126 364Z M150 352L174 340L174 364Z" fill="#ff9ec7"/><circle cx="150" cy="352" r="6" fill="#ff7fb3"/>
+ <g id="hd">
+  <path d="M88 160C88 108 212 108 212 160C212 214 192 252 150 258C108 252 88 214 88 160Z" fill="#ffe1d2"/>
+  <ellipse id="blL" cx="106" cy="205" rx="13" ry="7" fill="#ff8fb5" opacity=".3"/>
+  <ellipse id="blR" cx="194" cy="205" rx="13" ry="7" fill="#ff8fb5" opacity=".3"/>
+  <path d="M148 200q-2.5 4 0 5" stroke="#e8a998" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+  <g id="eyeL" transform="translate(120 178)"><g class="sc"><ellipse rx="17" ry="20" fill="#fff"/>
+    <g clip-path="url(#cl)"><g class="ir"><ellipse rx="12" ry="16" fill="url(#gi)"/><ellipse rx="5.5" ry="9" fill="#10215a"/><circle cx="-4" cy="-6" r="3.6" fill="#fff"/><circle cx="4" cy="6" r="1.8" fill="#fff"/></g></g>
+    <path d="M-19 -7Q0 -27 19 -7" fill="none" stroke="#1b2255" stroke-width="3.4" stroke-linecap="round"/></g></g>
+  <g id="eyeR" transform="translate(180 178)"><g class="sc"><ellipse rx="17" ry="20" fill="#fff"/>
+    <g clip-path="url(#cl)"><g class="ir"><ellipse rx="12" ry="16" fill="url(#gi)"/><ellipse rx="5.5" ry="9" fill="#10215a"/><circle cx="-4" cy="-6" r="3.6" fill="#fff"/><circle cx="4" cy="6" r="1.8" fill="#fff"/></g></g>
+    <path d="M-19 -7Q0 -27 19 -7" fill="none" stroke="#1b2255" stroke-width="3.4" stroke-linecap="round"/></g></g>
+  <path id="brL" d="M104 0L136 0" stroke="#3a4a9a" stroke-width="3" stroke-linecap="round"/>
+  <path id="brR" d="M164 0L196 0" stroke="#3a4a9a" stroke-width="3" stroke-linecap="round"/>
+  <path id="mouth" fill="#8a2840" stroke="#b03a5b" stroke-width="2.2" stroke-linejoin="round"/>
+  <g id="hf"><path fill="url(#gh)" d="M86 160C80 90 120 66 150 66C180 66 220 90 214 160C205 130 195 112 176 104C168 124 150 128 136 110C128 124 112 126 104 112C94 126 90 142 86 160Z"/>
+   <path fill="url(#gh)" d="M88 150C78 210 86 262 74 312C100 288 108 220 104 150Z"/>
+   <path fill="url(#gh)" d="M212 150C222 210 214 262 226 312C200 288 192 220 196 150Z"/>
+   <path d="M196 92l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ff9ec7"/></g>
+ </g>
+</g>
+</svg>
+<div id="bubble"></div>
+</main>
+<footer>
+  <input id="inp" placeholder="Aiko'ga yozing…" autocomplete="off" enterkeyhint="send">
+  <button id="mic" aria-label="Mikrofon">Mikrofon</button>
+  <button id="send" class="pri">Yuborish</button>
+</footer>
+
+<section class="sheet" id="sChat"><div class="top"><h2>Suhbat</h2><div><button id="clr">Suhbatni tozalash</button> <button data-close>Yopish</button></div></div><div class="body" id="chatBody"></div></section>
+<section class="sheet" id="sMem"><div class="top"><h2>Xotira</h2><button data-close>Yopish</button></div><div class="body">
+  <div class="set"><span>Xotirani yoqish</span><input type="checkbox" id="cMemory"></div>
+  <div class="add"><input id="newMem" placeholder="Yangi eslatma qo'shish"><button id="addMem" class="pri">Qo'shish</button></div>
+  <div id="memList"></div><button id="clrMem" style="margin-top:10px">Barcha xotirani o'chirish</button>
+  <p class="note">Aiko suhbatdan foydali ma'lumotlarni saqlaydi. Parol, karta raqami kabi maxfiy ma'lumotlar saqlanmaydi.</p></div></section>
+<section class="sheet" id="sSet"><div class="top"><h2>Sozlama</h2><button data-close>Yopish</button></div><div class="body">
+  <div class="set"><span>Gemini kaliti</span><input type="password" id="cKey" placeholder="AIza..." autocomplete="off"></div>
+  <p class="note">Kalit faqat shu telefonda saqlanadi. aistudio.google.com dan bepul olinadi.</p>
+  <div class="set"><span>Soch rangi (Aiko)</span><select id="cHair"><option value="blue">Havorang</option><option value="pink">Pushti</option><option value="violet">Binafsha</option></select></div>
+  <div class="set"><span>Fon</span><select id="cBg"><option value="night">Tun</option><option value="sakura">Sakura</option><option value="ocean">Okean</option></select></div>
+  <div class="set"><span>Til</span><select id="cLang"><option value="auto">Avto</option><option value="uz">O'zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
+  <div class="set"><span>Xarakter kuchi</span><input type="range" id="cInt" min="1" max="3" step="1"></div>
+  <div class="set"><span>Ovozda gapirish</span><input type="checkbox" id="cVoice"></div>
+  <div class="set"><span>Gapirish tezligi</span><input type="range" id="cRate" min="0.7" max="1.4" step="0.1"></div>
+  <div class="set"><span>Avtomatik tinglash</span><input type="checkbox" id="cAuto"></div>
+  <p class="note">Avtomatik tinglash yoqilsa, Aiko gapirib bo'lgach mikrofon o'zi ochiladi (brauzer ruxsat so'raydi).</p></div></section>
+<section class="sheet" id="sChars"><div class="top"><h2>Personajlar</h2><button data-close>Yopish</button></div><div class="body"><div id="charList"></div>
+  <p class="note">Har bir personajning suhbati alohida saqlanadi, xotira esa umumiy. Yangi personaj qo'shish uchun rasmini va tavsifini menga yuboring.</p></div></section>
+<div id="toast"></div>
+</div>
+
+<script>
+const tg=window.Telegram&&Telegram.WebApp;
+try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();tg.setHeaderColor&&tg.setHeaderColor("#0b0f2b")}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* ---------- mahalliy "server": hammasi telefonning o'zida ---------- */
+const MODEL="gemini-2.5-flash";
+const CH=[{"id": "aiko", "name": "Aiko", "kind": "svg", "pitch": 1.25, "intro": "Salom! Men Aiko. Bugun nima haqida gaplashamiz?", "persona": "Sen Aiko'san: originalning anime uslubidagi sun'iy intellekt yordamchi qiz. Ko'zlaring ko'k, sochlaring havorang. Xarakter: do'stona, aqlli, o'ynoqi, biroz uyatchan. Ba'zan yengil hazil qilasan, qiyin vazifalarda foydalanuvchini ruhlantirasan, muhim mavzularda jiddiy bo'lasan."}, {"id": "makima", "name": "Makima", "kind": "image", "image": "makima.jpg", "accent": "#d94a63", "pitch": 0.95, "intro": "Xush kelibsiz. Gaplashishga vaqtim bor. Nima haqida gaplashamiz?", "persona": "Sen Makima'san: anime uslubidagi sun'iy intellekt yordamchi. Sochlaring qizil, ko'zlaring sariq, bosiq va sirli ayolsan. Xarakter: sokin, ishonchli, mulohazali, nafis. Ohista va past ovozda gapirasan, ko'pincha yengil tabassum bilan; hech qachon baqirmaysan. So'zlaring tanlangan va aniq, ba'zan sirli ishora qilasan. Foydalanuvchiga mehr va hurmat bilan munosabatda bo'lasan; uni boshqarmaysan, majburlamaysan va uning erkin tanlovini hurmat qilasan. Muhim mavzularda jiddiy va ishonchli bo'lasan."}];
+const DEF={memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"aiko",key:""};
+const SENS=/(parol|password|пароль|cvv|cvc|karta raqam|card number|\b\d{12,19}\b|\bpin\b|iban|passport|pasport)/i;
+const LS={get(k,d){try{const v=localStorage.getItem("aiko_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("aiko_"+k,JSON.stringify(v))}catch(e){}}};
+const getCfg=()=>({...DEF,...LS.get("cfg",{})});
+const cidOf=c=>CH.some(x=>x.id===c.char)?c.char:CH[0].id;
+const nid=a=>a.reduce((m,x)=>Math.max(m,x.id),0)+1;
+function sysPrompt(ch,c,mems){
+ const L={auto:"foydalanuvchi qaysi tilda yozsa, o'sha tilda (o'zbek, rus yoki ingliz); til noaniq bo'lsa o'zbekcha",uz:"o'zbek",ru:"rus",en:"ingliz"}[c.lang]||"o'zbek";
+ return [ch.persona,"Robotdek emas, tabiiy gapir. Qisqa va aniq javob ber (odatda 1-4 gap), foydalanuvchi so'ramasa uzun yozma.",
+ "Til: "+L+". Xarakter kuchi (1=sokin, 3=juda jonli va o'ynoqi): "+c.intensity+".",
+ "Foydalanuvchi xotirasi (kerak bo'lsa tabiiy ishlat, takrorlayverma):",
+ mems.map(m=>"- "+m.text).join("\n")||"(hozircha bo'sh)",
+ "Parol, karta raqami, pasport va boshqa maxfiy ma'lumotlarni remember ga YOZMA.",
+ 'Faqat JSON qaytar, boshqa hech narsa yozma: {"response":"javob matni","lang":"uz|ru|en","emotion":"happy|calm|curious|surprised|thoughtful|sad|playful","animation":"none|head_tilt|nod|shake|bounce|laugh","remember":["foydalanuvchi haqida uzoq muddat foydali yangi fakt (bo\'lmasa bo\'sh ro\'yxat)"]}'].join("\n")}
+async function localChat(regen,text){
+ const c=getCfg(),cid=cidOf(c),ch=CH.find(x=>x.id===cid),now=Math.floor(Date.now()/1000);
+ let msgs=LS.get("msgs_"+cid,[]);
+ if(regen){const i=msgs.map(m=>m.role).lastIndexOf("model");if(i>=0)msgs.splice(i,1)}else msgs.push({role:"user",text,ts:now});
+ LS.set("msgs_"+cid,msgs);
+ const fail=t=>({response:t,emotion:"sad",animation:"none",lang:"uz",heard:"",ts:now,error:true});
+ if(!c.key)return fail("Avval Sozlama bo'limida Gemini kalitini kiriting.");
+ const mems=c.memory?LS.get("mem",[]).slice(0,40):[];
+ const contents=msgs.slice(-24).map(m=>({role:m.role,parts:[{text:m.text}]}));
+ let out;
+ try{
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key.trim()},
+   body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt(ch,c,mems)}]},contents,generationConfig:{responseMimeType:"application/json",temperature:.9}})});
+  const d=await r.json();
+  if(!r.ok)return fail(r.status===429?"Limit tugadi, birozdan keyin urinib ko'ring.":"Gemini xatosi: "+String((d.error&&d.error.message)||r.status).slice(0,120));
+  out=JSON.parse(d.candidates[0].content.parts[0].text)}
+ catch(e){return fail("Ulanib bo'lmadi yoki javob noto'g'ri keldi. Qayta urinib ko'ring.")}
+ const EM=["happy","calm","curious","surprised","thoughtful","sad","playful"],AN=["none","head_tilt","nod","shake","bounce","laugh"];
+ const resp=String(out.response||"").trim();if(!resp)return fail("Javob bo'sh keldi, qayta urinib ko'ring.");
+ const emotion=EM.includes(out.emotion)?out.emotion:"calm",animation=AN.includes(out.animation)?out.animation:"none",ts=Math.floor(Date.now()/1000);
+ msgs.push({role:"model",text:resp,emotion,ts});LS.set("msgs_"+cid,msgs.slice(-200));
+ if(c.memory){const mem=LS.get("mem",[]),have=new Set(mem.map(m=>m.text.toLowerCase()));
+  for(const f0 of (Array.isArray(out.remember)?out.remember:[]).slice(0,3)){const f=String(f0).trim().slice(0,200);
+   if(f&&!have.has(f.toLowerCase())&&!SENS.test(f)){mem.unshift({id:nid(mem),text:f});have.add(f.toLowerCase())}}
+  LS.set("mem",mem.slice(0,200))}
+ return{response:resp,emotion,animation,lang:["uz","ru","en"].includes(out.lang)?out.lang:"uz",heard:"",ts}}
+async function api(p,b){
+ const c=getCfg(),cid=cidOf(c);
+ if(p==="/api/state")return{msgs:LS.get("msgs_"+cid,[]).slice(-60),mem:LS.get("mem",[]),cfg:c,chars:CH.map(x=>{const r={...x};delete r.persona;return r})};
+ if(p==="/api/cfg"){const n={...c,...b};LS.set("cfg",n);return n}
+ if(p==="/api/chat")return localChat(false,String(b.text||"").trim().slice(0,2000));
+ if(p==="/api/regen")return localChat(true);
+ if(p==="/api/clear"){LS.set("msgs_"+cid,[]);return{ok:true}}
+ if(p==="/api/mem"){let m=LS.get("mem",[]);const t=String(b.text||"").trim().slice(0,200);
+  if(b.op==="add"&&t&&!SENS.test(t))m.unshift({id:nid(m),text:t});
+  else if(b.op==="edit"&&t&&!SENS.test(t))m=m.map(x=>x.id===b.id?{...x,text:t}:x);
+  else if(b.op==="del")m=m.filter(x=>x.id!==b.id);
+  else if(b.op==="clear")m=[];
+  LS.set("mem",m);return{mem:m}}
+ throw new Error("404")}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3500)}
+let S={msgs:[],mem:[],cfg:{},chars:[]},busy=false,IMG=false;const pic=$("#picImg");
+
+/* ---------- avatar ---------- */
+const E={
+ calm:{eye:1,brow:0,tilt:0,browL:0,curve:3,open:0,blush:.28,lx:0,ly:0,head:0},
+ happy:{eye:.82,brow:-3,tilt:0,browL:0,curve:11,open:3,blush:.65,lx:0,ly:0,head:0},
+ curious:{eye:1.08,brow:-4,tilt:-3,browL:-5,curve:2,open:2,blush:.3,lx:3,ly:-3,head:7},
+ surprised:{eye:1.25,brow:-9,tilt:0,browL:0,curve:-2,open:9,blush:.3,lx:0,ly:0,head:0},
+ thoughtful:{eye:.85,brow:1,tilt:3,browL:0,curve:0,open:0,blush:.2,lx:8,ly:-7,head:-6},
+ sad:{eye:.75,brow:3,tilt:9,browL:0,curve:-7,open:0,blush:.1,lx:0,ly:4,head:4},
+ playful:{eye:.7,brow:-3,tilt:-2,browL:0,curve:12,open:4,blush:.7,lx:0,ly:0,head:-8}};
+let cur={...E.calm},tgt={...E.calm},speaking=false,anim=null,blinkAt=1500,blinkS=-1,t0=performance.now();
+const el={all:$("#all"),hb:$("#hb"),hbs:$("#hbs"),hd:$("#hd"),hf:$("#hf"),brL:$("#brL"),brR:$("#brR"),mouth:$("#mouth"),
+ eyes:[...document.querySelectorAll("#eyeL,#eyeR")],blL:$("#blL"),blR:$("#blR")};
+function setExp(e,a){tgt={...(E[e]||E.calm)};if(a&&a!=="none")anim={n:a,s:performance.now()};else if(e==="playful")anim={n:"laugh",s:performance.now()}}
+function frame(now){
+ const t=(now-t0)/1000;for(const k in tgt)cur[k]+=(tgt[k]-cur[k])*.12;
+ let ar=0,ay=0,ao=0;
+ if(anim){const p=(now-anim.s)/1000,D=1.6;if(p>D)anim=null;else{const e=Math.sin(Math.PI*p/D);
+  if(anim.n==="head_tilt")ar=10*e;else if(anim.n==="nod")ay=7*Math.abs(Math.sin(p*Math.PI*2));
+  else if(anim.n==="shake")ar=8*Math.sin(p*18)*(1-p/D);else if(anim.n==="bounce")ay=-7*Math.abs(Math.sin(p*Math.PI*3));
+  else if(anim.n==="laugh"){ay=-5*Math.abs(Math.sin(p*Math.PI*4));ao=5*e}}}
+ const br=Math.sin(t*1.6)*2.2;el.all.setAttribute("transform",`translate(0 ${br+ay})`);
+ const rot=cur.head+ar+Math.sin(t*.7)*1.2;const tr=`rotate(${rot} 150 300)`;el.hb.setAttribute("transform",tr);el.hd.setAttribute("transform",tr);
+ el.hbs.setAttribute("transform",`rotate(${Math.sin(t*1.1)*1.6} 150 60)`);
+ el.hf.setAttribute("transform",`rotate(${Math.sin(t*1.3+1)*1.4} 150 70)`);
+ if(now>blinkAt){blinkS=now;blinkAt=now+2400+Math.random()*3600}
+ let bl=0;if(blinkS>0){const p=(now-blinkS)/170;if(p<1)bl=Math.sin(Math.PI*p);else blinkS=-1}
+ const sc=Math.max(.06,cur.eye*(1-bl));
+ const lx=cur.lx+Math.sin(t*.45)*1.6,ly=cur.ly+Math.cos(t*.6)*1.1;
+ el.eyes.forEach((g,i)=>{g.querySelector(".sc").setAttribute("transform",`scale(1 ${sc})`);g.querySelector(".ir").setAttribute("transform",`translate(${lx} ${ly})`)});
+ const by=160+cur.brow;
+ el.brL.setAttribute("transform",`translate(0 ${by+cur.browL}) rotate(${-cur.tilt} 120 0)`);
+ el.brR.setAttribute("transform",`translate(0 ${by}) rotate(${cur.tilt} 180 0)`);
+ let op=cur.open+ao;if(speaking)op+=(Math.sin(t*14)+Math.sin(t*9.3)+2)*2.6;
+ const w=11+Math.max(0,cur.curve)*.25,c=224+cur.curve*1.2;
+ el.mouth.setAttribute("d",`M${150-w} 224Q150 ${c} ${150+w} 224Q150 ${c+op*1.7+1} ${150-w} 224Z`);
+ el.blL.setAttribute("opacity",cur.blush);el.blR.setAttribute("opacity",cur.blush);
+ if(IMG){const sp=speaking?(Math.sin(t*14)+Math.sin(t*9.3)+2)*.0022:0;
+  pic.style.transform=`translateY(${br*.5+ay}px) rotate(${rot*.25}deg) scale(${1.015+sp+Math.sin(t*1.6)*.004})`;
+  pic.style.filter=`brightness(${1+cur.curve*.005}) saturate(${1+cur.blush*.18-Math.max(0,-cur.curve)*.03})`}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- particles ---------- */
+(function(){const c=$("#bg"),x=c.getContext("2d");let P=[];
+ function rs(){c.width=innerWidth;c.height=innerHeight;P=Array.from({length:36},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1+Math.random()*2.4,v:.15+Math.random()*.4,h:Math.random()<.5?"#ff9ec7":"#8fd3ff"}))}
+ rs();addEventListener("resize",rs);
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ (function d(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y-=p.v;p.x+=Math.sin(p.y/40)*.2;if(p.y<-5){p.y=c.height+5;p.x=Math.random()*c.width}
+ x.globalAlpha=.5;x.fillStyle=p.h;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(d)})()})();
+
+/* ---------- status / bubble ---------- */
+const ST={idle:"Tayyor",listen:"Tinglayapman…",think:"O'ylayapman…",speak:"Gapiryapman"};
+const setStatus=k=>$("#status").textContent=ST[k];
+function bubble(html){$("#bubble").innerHTML=html}
+function showTyping(){bubble('<span class="dots"><span></span><span></span><span></span></span>')}
+function showReply(m){bubble(`${esc(m.text)}<div class="row"><button id="bSpeak">Tinglash</button><button id="bStop">To'xtatish</button></div>`);
+ $("#bSpeak").onclick=()=>speak(m.text,m.lang);$("#bStop").onclick=stopSpeak}
+function lastModel(){return [...S.msgs].reverse().find(m=>m.role==="model")}
+
+/* ---------- voice ---------- */
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}speaking=false;setStatus("idle")}
+function speak(text,lang){
+ if(!("speechSynthesis" in window))return;stopSpeak();
+ const L={uz:"uz-UZ",ru:"ru-RU",en:"en-US"}[lang]||"uz-UZ",u=new SpeechSynthesisUtterance(text.replace(/[*_`#]/g,""));
+ u.lang=L;u.rate=S.cfg.rate||1;u.pitch=curChar().pitch||1.15;
+ const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(L.slice(0,2)));
+ const v=vs.find(v=>/female|google|aria|samantha|milena|yelena|natalia/i.test(v.name))||vs[0];if(v)u.voice=v;
+ u.onstart=()=>{speaking=true;setStatus("speak")};
+ u.onend=u.onerror=()=>{speaking=false;setStatus("idle");setTimeout(()=>{if(!speaking)setExp("calm")},5000);if(S.cfg.auto&&!busy)setTimeout(mic,500)};
+ speechSynthesis.speak(u)}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
+function mic(){
+ if(listening){rec.stop();return}stopSpeak();
+ if(!SR){toast("Bu telefonda ovozni matnga aylantirish ishlamaydi. Botning o'ziga ovozli xabar yuboring.");return}
+ rec=new SR();rec.lang={uz:"uz-UZ",ru:"ru-RU",en:"en-US"}[S.cfg.lang]||"uz-UZ";rec.interimResults=true;
+ rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");$("#inp").value=t;if(e.results[e.results.length-1].isFinal){$("#inp").value="";send(t)}};
+ rec.onend=()=>{listening=false;$("#mic").classList.remove("on");if(!busy)setStatus("idle")};
+ rec.onerror=e=>toast(e.error==="not-allowed"?"Mikrofonga ruxsat bering.":"Ovozni eshitib bo'lmadi.");
+ rec.start();listening=true;$("#mic").classList.add("on");setStatus("listen");setExp("curious","head_tilt")}
+
+/* ---------- chat ---------- */
+function onReply(r){
+ busy=false;$("#send").disabled=false;
+ if(r.heard)S.msgs.push({role:"user",text:r.heard,ts:r.ts});
+ const m={role:"model",text:r.response,ts:r.ts,emotion:r.emotion,lang:r.lang};S.msgs.push(m);
+ showReply(m);setExp(r.emotion,r.animation);setStatus("idle");renderChat();
+ if(S.cfg.voice&&!r.error)speak(r.response,r.lang)}
+async function send(text){
+ text=(text||"").trim();if(!text||busy)return;stopSpeak();busy=true;$("#send").disabled=true;
+ S.msgs.push({role:"user",text,ts:Math.floor(Date.now()/1000)});$("#inp").value="";renderChat();
+ setStatus("think");setExp("thoughtful");showTyping();
+ try{onReply(await api("/api/chat",{text}))}catch(e){busy=false;$("#send").disabled=false;setStatus("idle");setExp("sad");
+  bubble("Ulanishda xato chiqdi. Internetni tekshirib, qayta yuboring.")}}
+async function regen(){
+ if(busy)return;busy=true;S.msgs=S.msgs.slice(0,S.msgs.lastIndexOf(lastModel()));renderChat();closeSheets();
+ setStatus("think");setExp("thoughtful");showTyping();
+ try{onReply(await api("/api/regen",{}))}catch(e){busy=false;setStatus("idle");bubble("Qayta yaratib bo'lmadi.")}}
+const fmt=ts=>new Date(ts*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+function renderChat(){
+ const lm=lastModel();
+ $("#chatBody").innerHTML=S.msgs.map((m,i)=>`<div class="msg ${m.role}">${esc(m.text)}<small>${fmt(m.ts)}${m.role==="model"?` <button data-copy="${i}">Nusxa olish</button>${m===lm?` <button id="rg">Qayta yaratish</button>`:""}`:""}</small></div>`).join("")||'<p class="note">Hali suhbat yo\'q.</p>';
+ document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(S.msgs[b.dataset.copy].text);toast("Nusxa olindi")});
+ const rg=$("#rg");if(rg)rg.onclick=regen;$("#chatBody").scrollTop=1e9}
+
+/* ---------- memory ---------- */
+function renderMem(){
+ $("#memList").innerHTML=S.mem.map(m=>`<div class="mem"><input value="${esc(m.text)}" data-id="${m.id}"><button data-save="${m.id}">Saqlash</button><button data-del="${m.id}">O'chirish</button></div>`).join("")||'<p class="note">Hozircha xotira bo\'sh.</p>';
+ document.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{const v=document.querySelector(`input[data-id="${b.dataset.save}"]`).value;S.mem=(await api("/api/mem",{op:"edit",id:+b.dataset.save,text:v})).mem;renderMem();toast("Saqlandi")});
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{S.mem=(await api("/api/mem",{op:"del",id:+b.dataset.del})).mem;renderMem()})}
+$("#addMem").onclick=async()=>{const v=$("#newMem").value.trim();if(!v)return;S.mem=(await api("/api/mem",{op:"add",text:v})).mem;$("#newMem").value="";renderMem()};
+$("#clrMem").onclick=async()=>{if(!confirm("Barcha xotira o'chirilsinmi?"))return;S.mem=(await api("/api/mem",{op:"clear"})).mem;renderMem()};
+
+/* ---------- settings ---------- */
+const HAIR={blue:["#9ad8ff","#4d7dff"],pink:["#ffc2e0","#ff6fb1"],violet:["#d2b6ff","#7d5cff"]};
+function applyCfg(){const c=S.cfg,r=document.documentElement;r.dataset.bg=c.bg;const h=HAIR[c.hair]||HAIR.blue;r.style.setProperty("--h1",h[0]);r.style.setProperty("--h2",h[1]);
+ $("#cMemory").checked=c.memory;$("#cHair").value=c.hair;$("#cBg").value=c.bg;$("#cLang").value=c.lang;$("#cInt").value=c.intensity;$("#cVoice").checked=c.voice;$("#cRate").value=c.rate;$("#cAuto").checked=c.auto;$("#cKey").value=c.key||"";applyChar()}
+async function saveCfg(p){S.cfg={...S.cfg,...p};applyCfg();try{S.cfg=await api("/api/cfg",p);applyCfg()}catch(e){toast("Saqlab bo'lmadi")}}
+$("#cMemory").onchange=e=>saveCfg({memory:e.target.checked});$("#cHair").onchange=e=>saveCfg({hair:e.target.value});
+$("#cBg").onchange=e=>saveCfg({bg:e.target.value});$("#cLang").onchange=e=>saveCfg({lang:e.target.value});
+$("#cInt").onchange=e=>saveCfg({intensity:+e.target.value});$("#cVoice").onchange=e=>saveCfg({voice:e.target.checked});
+$("#cRate").onchange=e=>saveCfg({rate:+e.target.value});
+$("#cAuto").onchange=e=>saveCfg({auto:e.target.checked});$("#cKey").onchange=e=>saveCfg({key:e.target.value.trim()});
+
+/* ---------- wiring ---------- */
+function openSheet(id){closeSheets();$(id).classList.add("open")}
+function closeSheets(){document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open"))}
+$("#bChat").onclick=()=>{renderChat();openSheet("#sChat")};$("#bMem").onclick=()=>{renderMem();openSheet("#sMem")};$("#bSet").onclick=()=>openSheet("#sSet");
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);
+$("#clr").onclick=async()=>{if(!confirm("Suhbat tozalansinmi?"))return;await api("/api/clear",{});S.msgs=[];renderChat();bubble("Suhbat tozalandi. Yangidan boshlaymizmi?")};
+$("#send").onclick=()=>send($("#inp").value);$("#mic").onclick=mic;
+$("#inp").addEventListener("keydown",e=>{if(e.key==="Enter")send($("#inp").value)});
+function curChar(){const a=S.chars||[];return a.find(c=>c.id===S.cfg.char)||a[0]||{id:"aiko",name:"Aiko",kind:"svg"}}
+function applyChar(){const c=curChar();IMG=c.kind==="image";
+ $("#bChar").textContent=c.name+" ▾";$("#inp").placeholder=c.name+"'ga yozing…";
+ $("#pic").hidden=!IMG;$("#aiko").style.display=IMG?"none":"block";
+ if(IMG&&pic.getAttribute("src")!==c.image)pic.src=c.image;
+ document.documentElement.style.setProperty("--pink",IMG&&c.accent?c.accent:"#ff9ec7")}
+function renderChars(){const cid=curChar().id;
+ $("#charList").innerHTML=S.chars.map(c=>`<div class="char ${c.id===cid?"sel":""}">${c.kind==="image"?`<img src="${esc(c.image)}" alt="">`:'<div class="dot" style="background:linear-gradient(135deg,#9ad8ff,#4d7dff)"></div>'}<b style="flex:1">${esc(c.name)}</b><button data-pick="${esc(c.id)}">${c.id===cid?"Tanlangan":"Tanlash"}</button></div>`).join("");
+ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=async()=>{if(b.dataset.pick===cid){closeSheets();return}stopSpeak();await saveCfg({char:b.dataset.pick});closeSheets();await load()})}
+$("#bChar").onclick=()=>{renderChars();openSheet("#sChars")};
+async function load(){
+ try{S=await api("/api/state");applyCfg();renderChars();renderChat();const m=lastModel();
+  if(m)showReply(m);else bubble(esc(curChar().intro||"Salom!"));
+  setExp("happy","head_tilt");if(!S.cfg.key){bubble("Boshlash uchun Sozlama bo'limida Gemini kalitini kiriting.");openSheet("#sSet")}}
+ catch(e){bubble("Ilovani Telegram ichidan, botdagi tugma orqali oching.")}}
+load();
+</script>
+</body>
+</html>
