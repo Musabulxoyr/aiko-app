@@ -349,15 +349,51 @@ function showReply(m){bubble(`${esc(m.text)}<div class="row"><button id="bSpeak"
 function lastModel(){return [...S.msgs].reverse().find(m=>m.role==="model")}
 
 /* ---------- voice ---------- */
-function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}speaking=false;setStatus("idle")}
+let tok=0,aud=null;
+function stopSpeak(){tok++;try{speechSynthesis.cancel()}catch(e){}try{if(aud){aud.pause();aud.src=""}}catch(e){}aud=null;speaking=false;setStatus("idle")}
+function endSpeak(){speaking=false;setStatus("idle");setTimeout(()=>{if(!speaking)setExp("calm")},5000);if(S.cfg.auto&&!busy)setTimeout(mic,500)}
+/* brauzer ovozlarini avval yuklab olish */
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
+/* birinchi bosishda ovozni "ochib qo'yish" (telefon brauzeri talabi) */
+let unlocked=false;
+function unlockAudio(){if(unlocked)return;unlocked=true;
+ try{const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=");a.volume=0;a.play().catch(()=>{})}catch(e){}
+ try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener("pointerdown",unlockAudio,{once:true});
+document.addEventListener("keydown",unlockAudio,{once:true});
+/* matnni 180 belgidan oshmaydigan bo'laklarga bo'lish */
+function chunkText(t){
+ const parts=t.replace(/[*_`#~]/g,"").replace(/\s+/g," ").trim().match(/[^.!?…\n]+[.!?…]*/g)||[t],out=[];let cur="";
+ for(let p of parts){p=p.trim();if(!p)continue;
+  while(p.length>180){let i=p.lastIndexOf(" ",180);if(i<40)i=180;if(cur){out.push(cur);cur=""}out.push(p.slice(0,i).trim());p=p.slice(i).trim()}
+  if((cur+" "+p).trim().length>180){if(cur)out.push(cur);cur=p}else cur=(cur+" "+p).trim()}
+ if(cur)out.push(cur);return out}
+/* Google ovozi (o'zbek tilini ham qo'llaydi) */
+function speakCloud(text,lang,my){
+ const tl={uz:"uz",ru:"ru",en:"en"}[lang]||"uz",ch=chunkText(text);let i=0;
+ const rate=S.cfg.rate||1;
+ const next=()=>{
+  if(my!==tok)return;
+  if(i>=ch.length){endSpeak();return}
+  const a=new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+tl+"&q="+encodeURIComponent(ch[i++]));
+  a.playbackRate=rate;aud=a;
+  a.onplaying=()=>{if(my===tok){speaking=true;setStatus("speak")}};
+  a.onended=next;
+  a.onerror=()=>{if(my!==tok)return;if(i===1){toast("Ovoz yuklanmadi (internetni tekshiring)");speaking=false;setStatus("idle")}else next()};
+  a.play().catch(()=>{if(my===tok){toast("Ovoz uchun ekranga bir marta bosing");speaking=false;setStatus("idle")}})};
+ next()}
 function speak(text,lang){
- if(!("speechSynthesis" in window))return;stopSpeak();
- const L={uz:"uz-UZ",ru:"ru-RU",en:"en-US"}[lang]||"uz-UZ",u=new SpeechSynthesisUtterance(text.replace(/[*_`#]/g,""));
+ stopSpeak();const my=tok;
+ const L={uz:"uz-UZ",ru:"ru-RU",en:"en-US"}[lang]||"uz-UZ";
+ let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().replace("_","-").startsWith(L.slice(0,2)))}catch(e){}
+ /* telefonda shu tilda ovoz bo'lsa — o'sha, bo'lmasa Google ovozi */
+ if(!vs.length){speakCloud(text,lang||"uz",my);return}
+ const u=new SpeechSynthesisUtterance(text.replace(/[*_`#]/g,""));
  u.lang=L;u.rate=S.cfg.rate||1;u.pitch=curChar().pitch||1.15;
- const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(L.slice(0,2)));
- const v=vs.find(v=>/female|google|aria|samantha|milena|yelena|natalia/i.test(v.name))||vs[0];if(v)u.voice=v;
+ u.voice=vs.find(v=>/female|google|aria|samantha|milena|yelena|natalia/i.test(v.name))||vs[0];
  u.onstart=()=>{speaking=true;setStatus("speak")};
- u.onend=u.onerror=()=>{speaking=false;setStatus("idle");setTimeout(()=>{if(!speaking)setExp("calm")},5000);if(S.cfg.auto&&!busy)setTimeout(mic,500)};
+ u.onend=()=>{if(my===tok)endSpeak()};
+ u.onerror=()=>{if(my===tok)speakCloud(text,lang||"uz",my)};
  speechSynthesis.speak(u)}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
 function mic(){
