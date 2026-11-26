@@ -149,6 +149,8 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
   <p class="note">Kalit faqat shu telefonda saqlanadi. aistudio.google.com dan olinadi.</p>
   <div class="set"><span>Model</span><input type="text" id="cModel" autocomplete="off" autocapitalize="off"></div>
   <p class="note">Asosiy model. Band bo'lsa yoki 7 soniyada javob bermasa, ilova o'zi zaxira modellarga o'tadi.</p>
+  <div class="set"><span>Zaxira: Groq kaliti</span><input type="password" id="cGroq" placeholder="gsk_..." autocomplete="off"></div>
+  <p class="note">Ixtiyoriy. Gemini band bo'lsa, shu ishlaydi. console.groq.com dan bepul olinadi. O'zbek tilida Gemini kuchliroq.</p>
   <div class="set"><span>Soch rangi (Aiko)</span><select id="cHair"><option value="blue">Havorang</option><option value="pink">Pushti</option><option value="violet">Binafsha</option></select></div>
   <div class="set"><span>Fon</span><select id="cBg"><option value="night">Tun</option><option value="sakura">Sakura</option><option value="ocean">Okean</option></select></div>
   <div class="set"><span>Til</span><select id="cLang"><option value="auto">Avto</option><option value="uz">O'zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
@@ -169,8 +171,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ---------- mahalliy "server": hammasi telefonning o'zida ---------- */
 const CH=[{"id": "aiko", "name": "Aiko", "kind": "svg", "pitch": 1.25, "intro": "Salom! Men Aiko. Bugun nima haqida gaplashamiz?", "persona": "Sen Aiko'san: originalning anime uslubidagi sun'iy intellekt yordamchi qiz. Ko'zlaring ko'k, sochlaring havorang. Xarakter: do'stona, aqlli, o'ynoqi, biroz uyatchan. Ba'zan yengil hazil qilasan, qiyin vazifalarda foydalanuvchini ruhlantirasan, muhim mavzularda jiddiy bo'lasan."}, {"id": "makima", "name": "Makima", "kind": "image", "image": "makima.jpg", "accent": "#d94a63", "pitch": 0.95, "intro": "Xush kelibsiz. Gaplashishga vaqtim bor. Nima haqida gaplashamiz?", "persona": "Sen Makima'san: anime uslubidagi sun'iy intellekt yordamchi. Sochlaring qizil, ko'zlaring sariq, bosiq va sirli ayolsan. Xarakter: sokin, ishonchli, mulohazali, nafis. Ohista va past ovozda gapirasan, ko'pincha yengil tabassum bilan; hech qachon baqirmaysan. So'zlaring tanlangan va aniq, ba'zan sirli ishora qilasan. Foydalanuvchiga mehr va hurmat bilan munosabatda bo'lasan; uni boshqarmaysan, majburlamaysan va uning erkin tanlovini hurmat qilasan. Muhim mavzularda jiddiy va ishonchli bo'lasan."}];
+const GROQ_MODELS=["llama-3.3-70b-versatile","llama-3.1-8b-instant"];
 const TMO=7000,FALLBACK=["gemini-3.6-flash","gemini-flash-latest","gemini-flash-lite-latest"];
-const DEF={model:"gemini-3.8-flash",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:""};
+const DEF={model:"gemini-3.8-flash",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:"",groq:""};
 const SENS=/(parol|password|пароль|cvv|cvc|karta raqam|card number|\b\d{12,19}\b|\bpin\b|iban|passport|pasport)/i;
 const LS={get(k,d){try{const v=localStorage.getItem("aiko_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("aiko_"+k,JSON.stringify(v))}catch(e){}}};
 const getCfg=()=>({...DEF,...LS.get("cfg",{})});
@@ -210,7 +213,8 @@ async function localChat(regen,text){
    return{out:JSON.parse(d.candidates[0].content.parts[0].text)}}
   catch(e){return{err:e&&e.name==="AbortError"?"7 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
   finally{clearTimeout(to)}}
- loop:for(const m of order){
+ const gem=c.groq?order.slice(0,2):order;
+ loop:for(const m of gem){
   for(const think of [true,false]){
    if(!first)$("#status").textContent="Boshqa model sinalyapti…";first=false;
    const r=await call(m,think);
@@ -218,6 +222,22 @@ async function localChat(regen,text){
    last=m+": "+r.err;
    if(r.fatal)return fail("Gemini kaliti bilan muammo: "+String(r.err).slice(0,100));
    if(!r.think)break}}
+ async function callGroq(m){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),TMO);
+  try{
+   const msgs=[{role:"system",content:sysPrompt(ch,c,mems)},...contents.map(x=>({role:x.role==="model"?"assistant":"user",content:x.parts[0].text}))];
+   const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.groq.trim()},signal:ctl.signal,
+    body:JSON.stringify({model:m,messages:msgs,response_format:{type:"json_object"},temperature:.8})});
+   const d=await r.json();
+   if(!r.ok)return{err:String((d.error&&d.error.message)||r.status)};
+   return{out:JSON.parse(d.choices[0].message.content)}}
+  catch(e){return{err:e&&e.name==="AbortError"?"7 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
+  finally{clearTimeout(to)}}
+ if(!out&&c.groq)for(const m of GROQ_MODELS){
+  $("#status").textContent="Zaxira AI sinalyapti…";
+  const r=await callGroq(m);
+  if(r.out){out=r.out;break}
+  last="Groq "+m+": "+r.err}
  if(!out)return fail("Hozir barcha modellar band yoki ulanib bo'lmadi. Birozdan keyin urinib ko'ring. ("+last.slice(0,110)+")");
  const EM=["happy","calm","curious","surprised","thoughtful","sad","playful"],AN=["none","head_tilt","nod","shake","bounce","laugh"];
  const resp=String(out.response||"").trim();if(!resp)return fail("Javob bo'sh keldi, qayta urinib ko'ring.");
@@ -367,13 +387,13 @@ $("#clrMem").onclick=async()=>{if(!confirm("Barcha xotira o'chirilsinmi?"))retur
 /* ---------- settings ---------- */
 const HAIR={blue:["#9ad8ff","#4d7dff"],pink:["#ffc2e0","#ff6fb1"],violet:["#d2b6ff","#7d5cff"]};
 function applyCfg(){const c=S.cfg,r=document.documentElement;r.dataset.bg=c.bg;const h=HAIR[c.hair]||HAIR.blue;r.style.setProperty("--h1",h[0]);r.style.setProperty("--h2",h[1]);
- $("#cMemory").checked=c.memory;$("#cHair").value=c.hair;$("#cBg").value=c.bg;$("#cLang").value=c.lang;$("#cInt").value=c.intensity;$("#cVoice").checked=c.voice;$("#cRate").value=c.rate;$("#cAuto").checked=c.auto;$("#cKey").value=c.key||"";$("#cModel").value=c.model||DEF.model;applyChar()}
+ $("#cMemory").checked=c.memory;$("#cHair").value=c.hair;$("#cBg").value=c.bg;$("#cLang").value=c.lang;$("#cInt").value=c.intensity;$("#cVoice").checked=c.voice;$("#cRate").value=c.rate;$("#cAuto").checked=c.auto;$("#cKey").value=c.key||"";$("#cModel").value=c.model||DEF.model;$("#cGroq").value=c.groq||"";applyChar()}
 async function saveCfg(p){S.cfg={...S.cfg,...p};applyCfg();try{S.cfg=await api("/api/cfg",p);applyCfg()}catch(e){toast("Saqlab bo'lmadi")}}
 $("#cMemory").onchange=e=>saveCfg({memory:e.target.checked});$("#cHair").onchange=e=>saveCfg({hair:e.target.value});
 $("#cBg").onchange=e=>saveCfg({bg:e.target.value});$("#cLang").onchange=e=>saveCfg({lang:e.target.value});
 $("#cInt").onchange=e=>saveCfg({intensity:+e.target.value});$("#cVoice").onchange=e=>saveCfg({voice:e.target.checked});
 $("#cRate").onchange=e=>saveCfg({rate:+e.target.value});
-$("#cAuto").onchange=e=>saveCfg({auto:e.target.checked});$("#cKey").onchange=e=>saveCfg({key:e.target.value.trim()});$("#cModel").onchange=e=>saveCfg({model:e.target.value.trim()||DEF.model});
+$("#cAuto").onchange=e=>saveCfg({auto:e.target.checked});$("#cKey").onchange=e=>saveCfg({key:e.target.value.trim()});$("#cModel").onchange=e=>saveCfg({model:e.target.value.trim()||DEF.model});$("#cGroq").onchange=e=>saveCfg({groq:e.target.value.trim()});
 
 /* ---------- wiring ---------- */
 function openSheet(id){closeSheets();$(id).classList.add("open")}
