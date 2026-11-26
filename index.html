@@ -32,6 +32,8 @@ main{position:relative;flex:1;min-height:0;z-index:1}
 #aiko{width:100%;height:100%;display:block}
 #pic{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
 #pic[hidden]{display:none}
+#emo{position:absolute;top:10px;right:10px;padding:6px 12px;border-radius:999px;background:rgba(20,20,50,.62);color:#fff;font-size:14px;opacity:0;transition:opacity .35s;pointer-events:none;backdrop-filter:blur(6px)}
+#emo.show{opacity:1}
 #picSvg{width:100%;height:100%;display:block;will-change:transform,filter;
 -webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
 .char{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--glass)}
@@ -84,6 +86,7 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
 <div id="pic" hidden><svg id="picSvg" viewBox="0 0 717 960" preserveAspectRatio="xMidYMin slice" aria-label="Personaj">
 <defs>
 <clipPath id="cLo"><rect x="0" y="551" width="717" height="409"/></clipPath>
+<radialGradient id="gBl"><stop offset="0" stop-color="#ff5d7d" stop-opacity=".75"/><stop offset="1" stop-color="#ff5d7d" stop-opacity="0"/></radialGradient>
 <radialGradient id="gJaw"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
 <mask id="mJaw" maskUnits="userSpaceOnUse" x="0" y="0" width="717" height="960"><ellipse cx="360" cy="600" rx="95" ry="90" fill="url(#gJaw)"/></mask>
 <clipPath id="eLc"><ellipse cx="252" cy="371" rx="52" ry="26"/></clipPath>
@@ -92,9 +95,11 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
 <image class="pimg" width="717" height="960" preserveAspectRatio="none"/>
 <ellipse id="pMi" cx="360" cy="551" rx="33" ry=".01" fill="#4d1a26" opacity="0"/>
 <g clip-path="url(#cLo)"><g mask="url(#mJaw)"><g id="pLow"><image class="pimg" width="717" height="960" preserveAspectRatio="none"/></g></g></g>
+<ellipse id="chL" cx="232" cy="478" rx="52" ry="30" fill="url(#gBl)" opacity="0"/><ellipse id="chR" cx="492" cy="478" rx="52" ry="30" fill="url(#gBl)" opacity="0"/>
+<path id="smL" fill="none" stroke="#8e4a50" stroke-width="3" stroke-linecap="round" opacity="0"/>
 <g clip-path="url(#eLc)"><rect id="lidL" x="190" y="345" width="125" height="0" fill="#e0b2a6"/><path id="lsL" fill="none" stroke="#3a1f22" stroke-width="4" stroke-linecap="round" opacity="0"/></g>
 <g clip-path="url(#eRc)"><rect id="lidR" x="400" y="345" width="125" height="0" fill="#dfb0a5"/><path id="lsR" fill="none" stroke="#3a1f22" stroke-width="4" stroke-linecap="round" opacity="0"/></g>
-</svg></div>
+</svg><div id="emo"></div></div>
 <svg id="aiko" viewBox="0 0 300 420" preserveAspectRatio="xMidYMax meet" aria-label="Aiko">
 <defs>
  <linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--h1)"/><stop offset="1" style="stop-color:var(--h2)"/></linearGradient>
@@ -280,7 +285,7 @@ async function api(p,b){
   LS.set("mem",m);return{mem:m}}
  throw new Error("404")}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3500)}
-let S={msgs:[],mem:[],cfg:{},chars:[]},busy=false,IMG=false;const pic=$("#picSvg"),pe={low:$("#pLow"),mi:$("#pMi"),lidL:$("#lidL"),lidR:$("#lidR"),lsL:$("#lsL"),lsR:$("#lsR")};
+let S={msgs:[],mem:[],cfg:{},chars:[]},busy=false,IMG=false;const pic=$("#picSvg"),pe={low:$("#pLow"),mi:$("#pMi"),lidL:$("#lidL"),lidR:$("#lidR"),lsL:$("#lsL"),lsR:$("#lsR"),sm:$("#smL"),chL:$("#chL"),chR:$("#chR")};
 
 /* ---------- avatar ---------- */
 const E={
@@ -294,14 +299,19 @@ const E={
 let cur={...E.calm},tgt={...E.calm},speaking=false,anim=null,blinkAt=1500,blinkS=-1,t0=performance.now();
 const el={all:$("#all"),hb:$("#hb"),hbs:$("#hbs"),hd:$("#hd"),hf:$("#hf"),brL:$("#brL"),brR:$("#brR"),mouth:$("#mouth"),
  eyes:[...document.querySelectorAll("#eyeL,#eyeR")],blL:$("#blL"),blR:$("#blR")};
-function setExp(e,a){tgt={...(E[e]||E.calm)};if(a&&a!=="none")anim={n:a,s:performance.now()};else if(e==="playful")anim={n:"laugh",s:performance.now()}}
+const EMO={happy:"😊 Xursand",calm:"",curious:"🤔 Qiziqmoqda",surprised:"😲 Hayron",thoughtful:"💭 O'ylanmoqda",sad:"😔 Xafa",playful:"😏 O'ynoqi"};
+function showEmo(e){const b=$("#emo");if(!b)return;const t=EMO[e]||"";if(!t){b.classList.remove("show");return}b.textContent=t;b.classList.add("show");clearTimeout(showEmo.t);showEmo.t=setTimeout(()=>b.classList.remove("show"),4500)}
+function setExp(e,a){showEmo(e);tgt={...(E[e]||E.calm)};if(a&&a!=="none")anim={n:a,s:performance.now()};else if(e==="playful")anim={n:"laugh",s:performance.now()}}
 function puppet(bl,op){
- const lid=Math.min(1,bl+Math.max(0,1-cur.eye)*.55),h=lid*52,y=345+h-3,dj=Math.min(16,Math.max(0,op*1.1)),o=lid>.06?1:0;
+ const lid=Math.min(1,bl+Math.max(0,1-cur.eye)*1.05),h=lid*52,y=345+h-3,dj=Math.min(24,Math.max(0,op*1.9)),o=lid>.06?1:0;
  pe.lidL.setAttribute("height",h);pe.lidR.setAttribute("height",h);
  pe.lsL.setAttribute("d",`M200 ${y}Q252 ${y+7} 304 ${y}`);pe.lsR.setAttribute("d",`M413 ${y}Q465 ${y+7} 517 ${y}`);
  pe.lsL.setAttribute("opacity",o);pe.lsR.setAttribute("opacity",o);
  pe.low.setAttribute("transform",`translate(0 ${dj})`);
- pe.mi.setAttribute("cy",551+dj/2);pe.mi.setAttribute("ry",Math.max(.01,dj/2+.5));pe.mi.setAttribute("opacity",dj>.4?1:0)}
+ pe.mi.setAttribute("cy",551+dj/2);pe.mi.setAttribute("ry",Math.max(.01,dj/2+.5));pe.mi.setAttribute("opacity",dj>.4?1:0);
+ const k=cur.curve-3,sm=Math.min(.85,Math.abs(k)/9)*(dj>3?.3:1);
+ pe.sm.setAttribute("d",`M297 ${551-k*.9}Q360 ${551+k*1.6} 423 ${551-k*.9}`);pe.sm.setAttribute("opacity",sm);
+ const cb=Math.min(1,Math.max(0,(cur.blush-.2)*1.6));pe.chL.setAttribute("opacity",cb);pe.chR.setAttribute("opacity",cb)}
 function frame(now){
  const t=(now-t0)/1000;for(const k in tgt)cur[k]+=(tgt[k]-cur[k])*.12;
  let ar=0,ay=0,ao=0;
@@ -326,8 +336,8 @@ function frame(now){
  el.mouth.setAttribute("d",`M${150-w} 224Q150 ${c} ${150+w} 224Q150 ${c+op*1.7+1} ${150-w} 224Z`);
  el.blL.setAttribute("opacity",cur.blush);el.blR.setAttribute("opacity",cur.blush);
  if(IMG){puppet(bl,op);const sp=speaking?(Math.sin(t*14)+Math.sin(t*9.3)+2)*.0022:0;
-  pic.style.transform=`translateY(${br*.5+ay}px) rotate(${rot*.25}deg) scale(${1.015+sp+Math.sin(t*1.6)*.004})`;
-  pic.style.filter=`brightness(${1+cur.curve*.005}) saturate(${1+cur.blush*.18-Math.max(0,-cur.curve)*.03})`}
+  pic.style.transform=`translateY(${br*.5+ay}px) rotate(${rot*.7}deg) scale(${1.015+sp+Math.sin(t*1.6)*.004+Math.max(0,cur.open-3)*.004})`;
+  pic.style.filter=`brightness(${1+cur.curve*.011}) saturate(${1+(cur.blush-.28)*.5-Math.max(0,-cur.curve)*.035})`}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
@@ -351,6 +361,7 @@ function lastModel(){return [...S.msgs].reverse().find(m=>m.role==="model")}
 /* ---------- voice ---------- */
 let tok=0,aud=null;
 function stopSpeak(){tok++;try{speechSynthesis.cancel()}catch(e){}try{if(aud){aud.pause();aud.src=""}}catch(e){}aud=null;speaking=false;setStatus("idle")}
+function simTalk(text,my){if(my!==tok)return;const ms=Math.min(14000,Math.max(1500,String(text).length*62));speaking=true;setStatus("speak");setTimeout(()=>{if(my===tok)endSpeak()},ms)}
 function endSpeak(){speaking=false;setStatus("idle");setTimeout(()=>{if(!speaking)setExp("calm")},5000);if(S.cfg.auto&&!busy)setTimeout(mic,500)}
 /* brauzer ovozlarini avval yuklab olish */
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
@@ -379,8 +390,8 @@ function speakCloud(text,lang,my){
   a.playbackRate=rate;aud=a;
   a.onplaying=()=>{if(my===tok){speaking=true;setStatus("speak")}};
   a.onended=next;
-  a.onerror=()=>{if(my!==tok)return;if(i===1){toast("Ovoz yuklanmadi (internetni tekshiring)");speaking=false;setStatus("idle")}else next()};
-  a.play().catch(()=>{if(my===tok){toast("Ovoz uchun ekranga bir marta bosing");speaking=false;setStatus("idle")}})};
+  a.onerror=()=>{if(my!==tok)return;if(i===1){toast("Ovoz yuklanmadi (internetni tekshiring)");simTalk(text,my)}else next()};
+  a.play().catch(()=>{if(my===tok){toast("Ovoz uchun ekranga bir marta bosing");simTalk(text,my)}})};
  next()}
 function fallbackSpeak(text,lang,my){
  const L={uz:"uz-UZ",ru:"ru-RU",en:"en-US"}[lang]||"uz-UZ";
@@ -433,7 +444,7 @@ function speak(text,lang){
    a.onplaying=()=>{if(my===tok){speaking=true;setStatus("speak")}};
    a.onended=()=>{if(my===tok)endSpeak()};
    a.onerror=()=>{if(my===tok)fallbackSpeak(text,lang,my)};
-   a.play().catch(()=>{if(my===tok){toast("Ovoz uchun 'Tinglash' tugmasini bosing");setStatus("idle")}});
+   a.play().catch(()=>{if(my===tok){toast("Ovoz uchun 'Tinglash' tugmasini bosing");simTalk(text,my)}});
   }else{toast("Gemini ovozi: "+String(res.err).slice(0,90));fallbackSpeak(text,lang,my)}})}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
 function mic(){
@@ -451,7 +462,7 @@ function onReply(r){
  if(r.heard)S.msgs.push({role:"user",text:r.heard,ts:r.ts});
  const m={role:"model",text:r.response,ts:r.ts,emotion:r.emotion,lang:r.lang};S.msgs.push(m);
  showReply(m);setExp(r.emotion,r.animation);setStatus("idle");renderChat();
- if(S.cfg.voice&&!r.error)speak(r.response,r.lang)}
+ if(!r.error){if(S.cfg.voice)speak(r.response,r.lang);else{stopSpeak();simTalk(r.response,tok)}}}
 async function send(text){
  text=(text||"").trim();if(!text||busy)return;stopSpeak();busy=true;$("#send").disabled=true;
  S.msgs.push({role:"user",text,ts:Math.floor(Date.now()/1000)});$("#inp").value="";renderChat();
