@@ -148,7 +148,7 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
   <div class="set"><span>Gemini kaliti</span><input type="password" id="cKey" placeholder="AIza..." autocomplete="off"></div>
   <p class="note">Kalit faqat shu telefonda saqlanadi. aistudio.google.com dan olinadi.</p>
   <div class="set"><span>Model</span><input type="text" id="cModel" autocomplete="off" autocapitalize="off"></div>
-  <p class="note">Google modelni almashtirsa, shu yerga yangi nomni yozing (hozir: gemini-3.8-flash).</p>
+  <p class="note">Asosiy model. Band bo'lsa yoki 7 soniyada javob bermasa, ilova o'zi zaxira modellarga o'tadi.</p>
   <div class="set"><span>Soch rangi (Aiko)</span><select id="cHair"><option value="blue">Havorang</option><option value="pink">Pushti</option><option value="violet">Binafsha</option></select></div>
   <div class="set"><span>Fon</span><select id="cBg"><option value="night">Tun</option><option value="sakura">Sakura</option><option value="ocean">Okean</option></select></div>
   <div class="set"><span>Til</span><select id="cLang"><option value="auto">Avto</option><option value="uz">O'zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
@@ -169,6 +169,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ---------- mahalliy "server": hammasi telefonning o'zida ---------- */
 const CH=[{"id": "aiko", "name": "Aiko", "kind": "svg", "pitch": 1.25, "intro": "Salom! Men Aiko. Bugun nima haqida gaplashamiz?", "persona": "Sen Aiko'san: originalning anime uslubidagi sun'iy intellekt yordamchi qiz. Ko'zlaring ko'k, sochlaring havorang. Xarakter: do'stona, aqlli, o'ynoqi, biroz uyatchan. Ba'zan yengil hazil qilasan, qiyin vazifalarda foydalanuvchini ruhlantirasan, muhim mavzularda jiddiy bo'lasan."}, {"id": "makima", "name": "Makima", "kind": "image", "image": "makima.jpg", "accent": "#d94a63", "pitch": 0.95, "intro": "Xush kelibsiz. Gaplashishga vaqtim bor. Nima haqida gaplashamiz?", "persona": "Sen Makima'san: anime uslubidagi sun'iy intellekt yordamchi. Sochlaring qizil, ko'zlaring sariq, bosiq va sirli ayolsan. Xarakter: sokin, ishonchli, mulohazali, nafis. Ohista va past ovozda gapirasan, ko'pincha yengil tabassum bilan; hech qachon baqirmaysan. So'zlaring tanlangan va aniq, ba'zan sirli ishora qilasan. Foydalanuvchiga mehr va hurmat bilan munosabatda bo'lasan; uni boshqarmaysan, majburlamaysan va uning erkin tanlovini hurmat qilasan. Muhim mavzularda jiddiy va ishonchli bo'lasan."}];
+const TMO=7000,FALLBACK=["gemini-3.6-flash","gemini-flash-latest","gemini-flash-lite-latest"];
 const DEF={model:"gemini-3.8-flash",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:""};
 const SENS=/(parol|password|пароль|cvv|cvc|karta raqam|card number|\b\d{12,19}\b|\bpin\b|iban|passport|pasport)/i;
 const LS={get(k,d){try{const v=localStorage.getItem("aiko_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("aiko_"+k,JSON.stringify(v))}catch(e){}}};
@@ -192,14 +193,32 @@ async function localChat(regen,text){
  if(!c.key)return fail("Avval Sozlama bo'limida Gemini kalitini kiriting.");
  const mems=c.memory?LS.get("mem",[]).slice(0,40):[];
  const contents=msgs.slice(-24).map(m=>({role:m.role,parts:[{text:m.text}]}));
- let out;
- try{
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent((c.model||DEF.model).trim())+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key.trim()},
-   body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt(ch,c,mems)}]},contents,generationConfig:{responseMimeType:"application/json"}})});
-  const d=await r.json();
-  if(!r.ok)return fail(r.status===429?"Limit tugadi, birozdan keyin urinib ko'ring.":"Gemini xatosi: "+String((d.error&&d.error.message)||r.status).slice(0,120));
-  out=JSON.parse(d.candidates[0].content.parts[0].text)}
- catch(e){return fail("Ulanib bo'lmadi yoki javob noto'g'ri keldi. Qayta urinib ko'ring.")}
+ const keyErr=(s,m)=>(s===400||s===401||s===403)&&/api key|API_KEY|permission|unauthenticated/i.test(m);
+ const okm=LS.get("okm",null),primary=(c.model||DEF.model).trim();
+ let order=[primary,...FALLBACK];
+ if(okm&&Date.now()-okm.t<600000)order=[okm.m,...order];
+ order=order.filter((m,i)=>m&&order.indexOf(m)===i);
+ let out=null,last="",first=true;
+ async function call(m,think){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),TMO);
+  try{
+   const gc={responseMimeType:"application/json"};if(think)gc.thinkingConfig={thinkingLevel:"low"};
+   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(m)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key.trim()},signal:ctl.signal,
+    body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt(ch,c,mems)}]},contents,generationConfig:gc})});
+   const d=await r.json();
+   if(!r.ok){const msg=String((d.error&&d.error.message)||r.status);return{err:msg,fatal:keyErr(r.status,msg),think:think&&/think/i.test(msg)}}
+   return{out:JSON.parse(d.candidates[0].content.parts[0].text)}}
+  catch(e){return{err:e&&e.name==="AbortError"?"7 soniyada javob kelmadi":"ulanish yoki javob xatosi"}}
+  finally{clearTimeout(to)}}
+ loop:for(const m of order){
+  for(const think of [true,false]){
+   if(!first)$("#status").textContent="Boshqa model sinalyapti…";first=false;
+   const r=await call(m,think);
+   if(r.out){out=r.out;LS.set("okm",{m,t:Date.now()});break loop}
+   last=m+": "+r.err;
+   if(r.fatal)return fail("Gemini kaliti bilan muammo: "+String(r.err).slice(0,100));
+   if(!r.think)break}}
+ if(!out)return fail("Hozir barcha modellar band yoki ulanib bo'lmadi. Birozdan keyin urinib ko'ring. ("+last.slice(0,110)+")");
  const EM=["happy","calm","curious","surprised","thoughtful","sad","playful"],AN=["none","head_tilt","nod","shake","bounce","laugh"];
  const resp=String(out.response||"").trim();if(!resp)return fail("Javob bo'sh keldi, qayta urinib ko'ring.");
  const emotion=EM.includes(out.emotion)?out.emotion:"calm",animation=AN.includes(out.animation)?out.animation:"none",ts=Math.floor(Date.now()/1000);
