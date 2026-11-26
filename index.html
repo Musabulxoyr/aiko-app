@@ -32,7 +32,7 @@ main{position:relative;flex:1;min-height:0;z-index:1}
 #aiko{width:100%;height:100%;display:block}
 #pic{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
 #pic[hidden]{display:none}
-#picImg{height:100%;max-width:100%;object-fit:cover;object-position:top;will-change:transform,filter;
+#picSvg{width:100%;height:100%;display:block;will-change:transform,filter;
 -webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
 .char{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--glass)}
 .char.sel{border-color:var(--pink)}
@@ -65,7 +65,7 @@ transform:translateY(100%);transition:transform .25s ease;padding:env(safe-area-
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set select,.set input[type=range]{max-width:48%;font:inherit;background:var(--b1);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:6px}
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
-.set input[type=password]{max-width:55%;min-width:0;font:inherit;background:var(--b1);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px}
+.set input[type=password],.set input[type=text]{max-width:55%;min-width:0;font:inherit;background:var(--b1);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px}
 .note{color:var(--mut);font-size:13px;line-height:1.5;margin:12px 0}
 #toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:9;background:#2b2f66;border:1px solid var(--line);
 padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -81,7 +81,20 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
   <div class="nav"><button id="bChat">Suhbat</button><button id="bMem">Xotira</button><button id="bSet">Sozlama</button></div>
 </header>
 <main>
-<div id="pic" hidden><img id="picImg" alt=""></div>
+<div id="pic" hidden><svg id="picSvg" viewBox="0 0 717 960" preserveAspectRatio="xMidYMin slice" aria-label="Personaj">
+<defs>
+<clipPath id="cLo"><rect x="0" y="551" width="717" height="409"/></clipPath>
+<radialGradient id="gJaw"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+<mask id="mJaw" maskUnits="userSpaceOnUse" x="0" y="0" width="717" height="960"><ellipse cx="360" cy="600" rx="95" ry="90" fill="url(#gJaw)"/></mask>
+<clipPath id="eLc"><ellipse cx="252" cy="371" rx="52" ry="26"/></clipPath>
+<clipPath id="eRc"><ellipse cx="465" cy="371" rx="52" ry="26"/></clipPath>
+</defs>
+<image class="pimg" width="717" height="960" preserveAspectRatio="none"/>
+<ellipse id="pMi" cx="360" cy="551" rx="33" ry=".01" fill="#4d1a26" opacity="0"/>
+<g clip-path="url(#cLo)"><g mask="url(#mJaw)"><g id="pLow"><image class="pimg" width="717" height="960" preserveAspectRatio="none"/></g></g></g>
+<g clip-path="url(#eLc)"><rect id="lidL" x="190" y="345" width="125" height="0" fill="#e0b2a6"/><path id="lsL" fill="none" stroke="#3a1f22" stroke-width="4" stroke-linecap="round" opacity="0"/></g>
+<g clip-path="url(#eRc)"><rect id="lidR" x="400" y="345" width="125" height="0" fill="#dfb0a5"/><path id="lsR" fill="none" stroke="#3a1f22" stroke-width="4" stroke-linecap="round" opacity="0"/></g>
+</svg></div>
 <svg id="aiko" viewBox="0 0 300 420" preserveAspectRatio="xMidYMax meet" aria-label="Aiko">
 <defs>
  <linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--h1)"/><stop offset="1" style="stop-color:var(--h2)"/></linearGradient>
@@ -133,7 +146,9 @@ padding:10px 14px;border-radius:14px;max-width:88%;font-size:14px;opacity:0;poin
   <p class="note">Aiko suhbatdan foydali ma'lumotlarni saqlaydi. Parol, karta raqami kabi maxfiy ma'lumotlar saqlanmaydi.</p></div></section>
 <section class="sheet" id="sSet"><div class="top"><h2>Sozlama</h2><button data-close>Yopish</button></div><div class="body">
   <div class="set"><span>Gemini kaliti</span><input type="password" id="cKey" placeholder="AIza..." autocomplete="off"></div>
-  <p class="note">Kalit faqat shu telefonda saqlanadi. aistudio.google.com dan bepul olinadi.</p>
+  <p class="note">Kalit faqat shu telefonda saqlanadi. aistudio.google.com dan olinadi.</p>
+  <div class="set"><span>Model</span><input type="text" id="cModel" autocomplete="off" autocapitalize="off"></div>
+  <p class="note">Google modelni almashtirsa, shu yerga yangi nomni yozing (hozir: gemini-3.8-flash).</p>
   <div class="set"><span>Soch rangi (Aiko)</span><select id="cHair"><option value="blue">Havorang</option><option value="pink">Pushti</option><option value="violet">Binafsha</option></select></div>
   <div class="set"><span>Fon</span><select id="cBg"><option value="night">Tun</option><option value="sakura">Sakura</option><option value="ocean">Okean</option></select></div>
   <div class="set"><span>Til</span><select id="cLang"><option value="auto">Avto</option><option value="uz">O'zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select></div>
@@ -153,9 +168,8 @@ try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ---------- mahalliy "server": hammasi telefonning o'zida ---------- */
-const MODEL="gemini-2.5-flash";
 const CH=[{"id": "aiko", "name": "Aiko", "kind": "svg", "pitch": 1.25, "intro": "Salom! Men Aiko. Bugun nima haqida gaplashamiz?", "persona": "Sen Aiko'san: originalning anime uslubidagi sun'iy intellekt yordamchi qiz. Ko'zlaring ko'k, sochlaring havorang. Xarakter: do'stona, aqlli, o'ynoqi, biroz uyatchan. Ba'zan yengil hazil qilasan, qiyin vazifalarda foydalanuvchini ruhlantirasan, muhim mavzularda jiddiy bo'lasan."}, {"id": "makima", "name": "Makima", "kind": "image", "image": "makima.jpg", "accent": "#d94a63", "pitch": 0.95, "intro": "Xush kelibsiz. Gaplashishga vaqtim bor. Nima haqida gaplashamiz?", "persona": "Sen Makima'san: anime uslubidagi sun'iy intellekt yordamchi. Sochlaring qizil, ko'zlaring sariq, bosiq va sirli ayolsan. Xarakter: sokin, ishonchli, mulohazali, nafis. Ohista va past ovozda gapirasan, ko'pincha yengil tabassum bilan; hech qachon baqirmaysan. So'zlaring tanlangan va aniq, ba'zan sirli ishora qilasan. Foydalanuvchiga mehr va hurmat bilan munosabatda bo'lasan; uni boshqarmaysan, majburlamaysan va uning erkin tanlovini hurmat qilasan. Muhim mavzularda jiddiy va ishonchli bo'lasan."}];
-const DEF={memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"aiko",key:""};
+const DEF={model:"gemini-3.8-flash",memory:true,intensity:2,lang:"auto",voice:true,auto:false,rate:1,hair:"blue",bg:"night",char:"makima",key:""};
 const SENS=/(parol|password|пароль|cvv|cvc|karta raqam|card number|\b\d{12,19}\b|\bpin\b|iban|passport|pasport)/i;
 const LS={get(k,d){try{const v=localStorage.getItem("aiko_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("aiko_"+k,JSON.stringify(v))}catch(e){}}};
 const getCfg=()=>({...DEF,...LS.get("cfg",{})});
@@ -180,8 +194,8 @@ async function localChat(regen,text){
  const contents=msgs.slice(-24).map(m=>({role:m.role,parts:[{text:m.text}]}));
  let out;
  try{
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key.trim()},
-   body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt(ch,c,mems)}]},contents,generationConfig:{responseMimeType:"application/json",temperature:.9}})});
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent((c.model||DEF.model).trim())+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key.trim()},
+   body:JSON.stringify({systemInstruction:{parts:[{text:sysPrompt(ch,c,mems)}]},contents,generationConfig:{responseMimeType:"application/json"}})});
   const d=await r.json();
   if(!r.ok)return fail(r.status===429?"Limit tugadi, birozdan keyin urinib ko'ring.":"Gemini xatosi: "+String((d.error&&d.error.message)||r.status).slice(0,120));
   out=JSON.parse(d.candidates[0].content.parts[0].text)}
@@ -210,7 +224,7 @@ async function api(p,b){
   LS.set("mem",m);return{mem:m}}
  throw new Error("404")}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),3500)}
-let S={msgs:[],mem:[],cfg:{},chars:[]},busy=false,IMG=false;const pic=$("#picImg");
+let S={msgs:[],mem:[],cfg:{},chars:[]},busy=false,IMG=false;const pic=$("#picSvg"),pe={low:$("#pLow"),mi:$("#pMi"),lidL:$("#lidL"),lidR:$("#lidR"),lsL:$("#lsL"),lsR:$("#lsR")};
 
 /* ---------- avatar ---------- */
 const E={
@@ -225,6 +239,13 @@ let cur={...E.calm},tgt={...E.calm},speaking=false,anim=null,blinkAt=1500,blinkS
 const el={all:$("#all"),hb:$("#hb"),hbs:$("#hbs"),hd:$("#hd"),hf:$("#hf"),brL:$("#brL"),brR:$("#brR"),mouth:$("#mouth"),
  eyes:[...document.querySelectorAll("#eyeL,#eyeR")],blL:$("#blL"),blR:$("#blR")};
 function setExp(e,a){tgt={...(E[e]||E.calm)};if(a&&a!=="none")anim={n:a,s:performance.now()};else if(e==="playful")anim={n:"laugh",s:performance.now()}}
+function puppet(bl,op){
+ const lid=Math.min(1,bl+Math.max(0,1-cur.eye)*.55),h=lid*52,y=345+h-3,dj=Math.min(16,Math.max(0,op*1.1)),o=lid>.06?1:0;
+ pe.lidL.setAttribute("height",h);pe.lidR.setAttribute("height",h);
+ pe.lsL.setAttribute("d",`M200 ${y}Q252 ${y+7} 304 ${y}`);pe.lsR.setAttribute("d",`M413 ${y}Q465 ${y+7} 517 ${y}`);
+ pe.lsL.setAttribute("opacity",o);pe.lsR.setAttribute("opacity",o);
+ pe.low.setAttribute("transform",`translate(0 ${dj})`);
+ pe.mi.setAttribute("cy",551+dj/2);pe.mi.setAttribute("ry",Math.max(.01,dj/2+.5));pe.mi.setAttribute("opacity",dj>.4?1:0)}
 function frame(now){
  const t=(now-t0)/1000;for(const k in tgt)cur[k]+=(tgt[k]-cur[k])*.12;
  let ar=0,ay=0,ao=0;
@@ -248,7 +269,7 @@ function frame(now){
  const w=11+Math.max(0,cur.curve)*.25,c=224+cur.curve*1.2;
  el.mouth.setAttribute("d",`M${150-w} 224Q150 ${c} ${150+w} 224Q150 ${c+op*1.7+1} ${150-w} 224Z`);
  el.blL.setAttribute("opacity",cur.blush);el.blR.setAttribute("opacity",cur.blush);
- if(IMG){const sp=speaking?(Math.sin(t*14)+Math.sin(t*9.3)+2)*.0022:0;
+ if(IMG){puppet(bl,op);const sp=speaking?(Math.sin(t*14)+Math.sin(t*9.3)+2)*.0022:0;
   pic.style.transform=`translateY(${br*.5+ay}px) rotate(${rot*.25}deg) scale(${1.015+sp+Math.sin(t*1.6)*.004})`;
   pic.style.filter=`brightness(${1+cur.curve*.005}) saturate(${1+cur.blush*.18-Math.max(0,-cur.curve)*.03})`}
  requestAnimationFrame(frame)}
@@ -327,13 +348,13 @@ $("#clrMem").onclick=async()=>{if(!confirm("Barcha xotira o'chirilsinmi?"))retur
 /* ---------- settings ---------- */
 const HAIR={blue:["#9ad8ff","#4d7dff"],pink:["#ffc2e0","#ff6fb1"],violet:["#d2b6ff","#7d5cff"]};
 function applyCfg(){const c=S.cfg,r=document.documentElement;r.dataset.bg=c.bg;const h=HAIR[c.hair]||HAIR.blue;r.style.setProperty("--h1",h[0]);r.style.setProperty("--h2",h[1]);
- $("#cMemory").checked=c.memory;$("#cHair").value=c.hair;$("#cBg").value=c.bg;$("#cLang").value=c.lang;$("#cInt").value=c.intensity;$("#cVoice").checked=c.voice;$("#cRate").value=c.rate;$("#cAuto").checked=c.auto;$("#cKey").value=c.key||"";applyChar()}
+ $("#cMemory").checked=c.memory;$("#cHair").value=c.hair;$("#cBg").value=c.bg;$("#cLang").value=c.lang;$("#cInt").value=c.intensity;$("#cVoice").checked=c.voice;$("#cRate").value=c.rate;$("#cAuto").checked=c.auto;$("#cKey").value=c.key||"";$("#cModel").value=c.model||DEF.model;applyChar()}
 async function saveCfg(p){S.cfg={...S.cfg,...p};applyCfg();try{S.cfg=await api("/api/cfg",p);applyCfg()}catch(e){toast("Saqlab bo'lmadi")}}
 $("#cMemory").onchange=e=>saveCfg({memory:e.target.checked});$("#cHair").onchange=e=>saveCfg({hair:e.target.value});
 $("#cBg").onchange=e=>saveCfg({bg:e.target.value});$("#cLang").onchange=e=>saveCfg({lang:e.target.value});
 $("#cInt").onchange=e=>saveCfg({intensity:+e.target.value});$("#cVoice").onchange=e=>saveCfg({voice:e.target.checked});
 $("#cRate").onchange=e=>saveCfg({rate:+e.target.value});
-$("#cAuto").onchange=e=>saveCfg({auto:e.target.checked});$("#cKey").onchange=e=>saveCfg({key:e.target.value.trim()});
+$("#cAuto").onchange=e=>saveCfg({auto:e.target.checked});$("#cKey").onchange=e=>saveCfg({key:e.target.value.trim()});$("#cModel").onchange=e=>saveCfg({model:e.target.value.trim()||DEF.model});
 
 /* ---------- wiring ---------- */
 function openSheet(id){closeSheets();$(id).classList.add("open")}
@@ -347,13 +368,14 @@ function curChar(){const a=S.chars||[];return a.find(c=>c.id===S.cfg.char)||a[0]
 function applyChar(){const c=curChar();IMG=c.kind==="image";
  $("#bChar").textContent=c.name+" ▾";$("#inp").placeholder=c.name+"'ga yozing…";
  $("#pic").hidden=!IMG;$("#aiko").style.display=IMG?"none":"block";
- if(IMG&&pic.getAttribute("src")!==c.image)pic.src=c.image;
+ if(IMG)document.querySelectorAll(".pimg").forEach(i=>{if(i.getAttribute("href")!==c.image)i.setAttribute("href",c.image)});
  document.documentElement.style.setProperty("--pink",IMG&&c.accent?c.accent:"#ff9ec7")}
 function renderChars(){const cid=curChar().id;
  $("#charList").innerHTML=S.chars.map(c=>`<div class="char ${c.id===cid?"sel":""}">${c.kind==="image"?`<img src="${esc(c.image)}" alt="">`:'<div class="dot" style="background:linear-gradient(135deg,#9ad8ff,#4d7dff)"></div>'}<b style="flex:1">${esc(c.name)}</b><button data-pick="${esc(c.id)}">${c.id===cid?"Tanlangan":"Tanlash"}</button></div>`).join("");
  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=async()=>{if(b.dataset.pick===cid){closeSheets();return}stopSpeak();await saveCfg({char:b.dataset.pick});closeSheets();await load()})}
 $("#bChar").onclick=()=>{renderChars();openSheet("#sChars")};
 async function load(){
+ if(LS.get("ver",0)<2){LS.set("cfg",{...getCfg(),char:"makima"});LS.set("ver",2)}
  try{S=await api("/api/state");applyCfg();renderChars();renderChat();const m=lastModel();
   if(m)showReply(m);else bubble(esc(curChar().intro||"Salom!"));
   setExp("happy","head_tilt");if(!S.cfg.key){bubble("Boshlash uchun Sozlama bo'limida Gemini kalitini kiriting.");openSheet("#sSet")}}

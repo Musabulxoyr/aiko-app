@@ -12,7 +12,7 @@ from aiogram.types import (Message, WebAppInfo, InlineKeyboardMarkup,
 logging.basicConfig(level=logging.INFO)
 TOKEN = os.environ["BOT_TOKEN"]
 GKEY = os.environ["GEMINI_API_KEY"]
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 WEBAPP = os.getenv("WEBAPP_URL", "").rstrip("/")
 DB = os.getenv("DB_PATH", "/data/aiko.db" if os.path.isdir("/data") else "aiko.db")
 PORT = int(os.getenv("PORT", "8080"))
@@ -105,7 +105,7 @@ async def set_cfg(uid, new):
 async def gemini(contents, system):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents,
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.9}}
+            "generationConfig": {"responseMimeType": "application/json"}}
     try:
         async with aiohttp.ClientSession() as s:
             async with s.post(url, json=body, headers={"x-goog-api-key": GKEY},
